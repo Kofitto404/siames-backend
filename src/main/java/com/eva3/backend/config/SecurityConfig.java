@@ -51,11 +51,9 @@ public class SecurityConfig {
                                 "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**")
                         .permitAll()
 
-                        // tienda: los 3 roles ven productos
-                        .requestMatchers(HttpMethod.GET, "/api/v1/productos/**")
-                        .hasAnyRole("ADMIN", "VENDEDOR", "CLIENTE")
-                        .requestMatchers(HttpMethod.GET, "/api/v1/categorias/**")
-                        .hasAnyRole("ADMIN", "CLIENTE")
+                        // tienda: el catálogo es público (se puede ver sin iniciar sesión)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/productos/**", "/api/v1/categorias/**")
+                        .permitAll()
 
                         // boletas
                         .requestMatchers(HttpMethod.GET, "/api/v1/boletas/mis-compras")
