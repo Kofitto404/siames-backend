@@ -10,17 +10,19 @@ import com.eva3.backend.model.Boleta;
 
 public interface BoletaRepository extends JpaRepository<Boleta, Long> {
 
-    // Con open-in-view=false, 'detalles' (LAZY) debe cargarse aquí para poder
-    // serializarse después; si no, Jackson lanza LazyInitializationException.
+    // Con open-in-view=false no hay sesión de Hibernate al serializar el JSON.
+    // Un @EntityGraph (tipo FETCH) deja como LAZY todo lo que no se nombre, así que
+    // hay que listar TODAS las relaciones que viajan en la respuesta: el usuario,
+    // los detalles, el producto de cada detalle y la categoría del producto.
     @Override
-    @EntityGraph(attributePaths = "detalles")
+    @EntityGraph(attributePaths = { "usuario", "detalles", "detalles.producto", "detalles.producto.categoria" })
     List<Boleta> findAll();
 
     @Override
-    @EntityGraph(attributePaths = "detalles")
+    @EntityGraph(attributePaths = { "usuario", "detalles", "detalles.producto", "detalles.producto.categoria" })
     Optional<Boleta> findById(Long id);
 
-    @EntityGraph(attributePaths = "detalles")
+    @EntityGraph(attributePaths = { "usuario", "detalles", "detalles.producto", "detalles.producto.categoria" })
     List<Boleta> findByUsuarioId(Long usuarioId); // "mis compras" del cliente
 
     boolean existsByUsuarioId(Long usuarioId);
