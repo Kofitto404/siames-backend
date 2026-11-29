@@ -1,5 +1,6 @@
 package com.eva3.backend.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
 import jakarta.persistence.Entity;
@@ -28,6 +29,7 @@ public class DetalleBoleta {
     private Long id;
 
     private Integer cantidad;
+    @Schema(description = "Precio del producto al momento de la compra", example = "12990")
     private Integer precioUnitario; // precio al momento de comprar
 
     @ManyToOne

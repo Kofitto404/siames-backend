@@ -1,5 +1,6 @@
 package com.eva3.backend.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import jakarta.persistence.Column;
@@ -26,6 +27,7 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @Schema(example = "Ana Pérez")
     private String nombre;
 
     @Column(nullable = false, unique = true)
@@ -36,5 +38,6 @@ public class Usuario {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
+    @Schema(description = "ADMIN: acceso total. VENDEDOR: ve productos y órdenes. CLIENTE: solo la tienda.")
     private Rol rol;
 }
