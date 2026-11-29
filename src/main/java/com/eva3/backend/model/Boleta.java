@@ -1,5 +1,6 @@
 package com.eva3.backend.model;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
@@ -32,6 +33,7 @@ public class Boleta {
     private Long id;
 
     private LocalDateTime fecha;
+    @Schema(description = "Suma de precio unitario por cantidad de todas las líneas", example = "25980")
     private Integer total;
 
     @ManyToOne
