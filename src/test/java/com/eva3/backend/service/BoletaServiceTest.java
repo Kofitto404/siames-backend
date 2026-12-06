@@ -1,6 +1,7 @@
 package com.eva3.backend.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
@@ -23,6 +24,7 @@ import com.eva3.backend.dto.BoletaRequest;
 import com.eva3.backend.dto.ItemCompraRequest;
 import com.eva3.backend.model.Boleta;
 import com.eva3.backend.model.Producto;
+import com.eva3.backend.model.TipoEntrega;
 import com.eva3.backend.model.Usuario;
 import com.eva3.backend.repository.BoletaRepository;
 import com.eva3.backend.repository.ProductoRepository;
@@ -73,6 +75,13 @@ class BoletaServiceTest {
     private BoletaRequest request(ItemCompraRequest... items) {
         BoletaRequest r = new BoletaRequest();
         r.setItems(List.of(items));
+        return r;
+    }
+
+    private BoletaRequest requestConEnvio(String direccion, ItemCompraRequest... items) {
+        BoletaRequest r = request(items);
+        r.setTipoEntrega(TipoEntrega.ENVIO);
+        r.setDireccionEnvio(direccion);
         return r;
     }
 
@@ -161,5 +170,83 @@ class BoletaServiceTest {
                 () -> boletaService.crear(vacia, EMAIL));
 
         assertEquals(400, status(e));
+    }
+
+    @Test
+    void crear_sinTipoEntrega_esRetiro_sinCostoDeEnvio() {
+        Producto p = producto(1L, 10000, 5);
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(boletaRepository.save(any(Boleta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Boleta b = boletaService.crear(request(item(1L, 1)), EMAIL);
+
+        assertEquals(TipoEntrega.RETIRO, b.getTipoEntrega());
+        assertEquals(0, b.getCostoEnvio());
+        assertNull(b.getDireccionEnvio());
+        assertEquals(10000, b.getTotal());
+    }
+
+    @Test
+    void crear_envioBajoElUmbral_sumaElEnvio_yGuardaLaDireccion() {
+        Producto p = producto(1L, 10000, 5);
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(boletaRepository.save(any(Boleta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Boleta b = boletaService.crear(requestConEnvio("  Av. Siempre Viva 742  ", item(1L, 1)), EMAIL);
+
+        assertEquals(TipoEntrega.ENVIO, b.getTipoEntrega());
+        assertEquals(2000, b.getCostoEnvio());
+        assertEquals(12000, b.getTotal()); // 10000 de productos + 2000 de envío
+        assertEquals("Av. Siempre Viva 742", b.getDireccionEnvio()); // sin espacios sobrantes
+        assertEquals(10000, b.getDetalles().get(0).getPrecioUnitario()); // las líneas solo suman productos
+    }
+
+    @Test
+    void crear_envioDesdeElUmbral_esGratis() {
+        Producto p = producto(1L, 10000, 5);
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(boletaRepository.save(any(Boleta.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Boleta b = boletaService.crear(requestConEnvio("Av. Siempre Viva 742", item(1L, 3)), EMAIL);
+
+        assertEquals(0, b.getCostoEnvio());
+        assertEquals(30000, b.getTotal()); // 30000 exactos ya califican para envío gratis
+    }
+
+    @Test
+    void crear_retiro_ignoraLaDireccionRecibida() {
+        Producto p = producto(1L, 10000, 5);
+        when(productoRepository.findById(1L)).thenReturn(Optional.of(p));
+        when(boletaRepository.save(any(Boleta.class))).thenAnswer(inv -> inv.getArgument(0));
+        BoletaRequest r = request(item(1L, 1));
+        r.setTipoEntrega(TipoEntrega.RETIRO);
+        r.setDireccionEnvio("Calle falsa 123");
+
+        Boleta b = boletaService.crear(r, EMAIL);
+
+        assertNull(b.getDireccionEnvio());
+        assertEquals(0, b.getCostoEnvio());
+        assertEquals(10000, b.getTotal());
+    }
+
+    @Test
+    void crear_envioSinDireccion_lanza400_yNoGuardaNada() {
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> boletaService.crear(requestConEnvio("   ", item(1L, 1)), EMAIL));
+
+        assertEquals(400, status(e));
+        verify(productoRepository, never()).save(any());
+        verify(boletaRepository, never()).save(any());
+    }
+
+    @Test
+    void crear_envioConDireccionDeMasDe300Caracteres_lanza400() {
+        String larga = "x".repeat(301);
+
+        ResponseStatusException e = assertThrows(ResponseStatusException.class,
+                () -> boletaService.crear(requestConEnvio(larga, item(1L, 1)), EMAIL));
+
+        assertEquals(400, status(e));
+        verify(boletaRepository, never()).save(any());
     }
 }

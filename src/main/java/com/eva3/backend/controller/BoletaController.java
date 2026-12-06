@@ -27,14 +27,13 @@ import lombok.RequiredArgsConstructor;
 @RestController
 @RequestMapping("/api/v1/boletas")
 @RequiredArgsConstructor
-@Tag(name = "Boletas", description = "Órdenes de compra. ADMIN y VENDEDOR las consultan; CLIENTE ve solo las suyas y puede comprar.")
+@Tag(name = "Boletas", description = "Órdenes de compra. ADMIN y VENDEDOR consultan todas; CLIENTE y ADMIN (que también compran) ven solo las suyas.")
 public class BoletaController {
 
     private final BoletaService boletaService;
     private final UsuarioService usuarioService;
 
-    @Operation(summary = "Listar todas las boletas",
-            description = "Solo ADMIN y VENDEDOR. Incluye cliente, detalles y producto de cada línea.")
+    @Operation(summary = "Listar todas las boletas", description = "Solo ADMIN y VENDEDOR. Incluye cliente, detalles y producto de cada línea.")
     @ApiResponse(responseCode = "200", description = "Lista de boletas")
     @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content)
     @ApiResponse(responseCode = "403", description = "El rol es CLIENTE", content = @Content)
@@ -52,21 +51,21 @@ public class BoletaController {
         return boletaService.obtener(id);
     }
 
-    @Operation(summary = "Listar mis compras",
-            description = "Solo CLIENTE. Devuelve únicamente las boletas del usuario dueño del token.")
+    @Operation(summary = "Listar mis compras", description = "CLIENTE y ADMIN. Devuelve únicamente las boletas del usuario dueño del token (un ADMIN ve así solo sus compras; todas están en GET /boletas).")
     @ApiResponse(responseCode = "200", description = "Boletas del usuario autenticado")
-    @ApiResponse(responseCode = "403", description = "El rol no es CLIENTE", content = @Content)
+    @ApiResponse(responseCode = "403", description = "El rol es VENDEDOR", content = @Content)
     @GetMapping("/mis-compras")
     public List<Boleta> misCompras(Authentication authentication) {
         Long usuarioId = usuarioService.obtenerPorEmail(authentication.getName()).getId();
         return boletaService.listarPorUsuario(usuarioId);
     }
 
-    @Operation(summary = "Registrar una compra",
-            description = "ADMIN y CLIENTE. Valida stock, descuenta el stock, guarda el precio vigente de cada producto y calcula el total. "
-                    + "Todo ocurre en una sola transacción: si una línea falla no se descuenta nada.")
+    @Operation(summary = "Registrar una compra", description = "ADMIN y CLIENTE. Valida stock, descuenta el stock, guarda el precio vigente de cada producto y calcula el total. "
+            + "Con `tipoEntrega: ENVIO` (y `direccionEnvio`) suma el envío: $2.000, gratis desde $30.000 de subtotal; "
+            + "el retiro en tienda no tiene costo. El total y el envío calculados quedan guardados en la boleta. "
+            + "Todo ocurre en una sola transacción: si una línea falla no se descuenta nada.")
     @ApiResponse(responseCode = "201", description = "Boleta creada")
-    @ApiResponse(responseCode = "400", description = "Sin productos, producto sin id o cantidad menor o igual a 0", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Sin productos, producto sin id, cantidad menor o igual a 0, o envío a domicilio sin dirección (máx. 300 caracteres)", content = @Content)
     @ApiResponse(responseCode = "403", description = "El rol es VENDEDOR", content = @Content)
     @ApiResponse(responseCode = "404", description = "Algún producto no existe", content = @Content)
     @ApiResponse(responseCode = "409", description = "Stock insuficiente", content = @Content)

@@ -5,6 +5,7 @@ import com.eva3.backend.dto.ItemCompraRequest;
 import com.eva3.backend.model.Boleta;
 import com.eva3.backend.model.DetalleBoleta;
 import com.eva3.backend.model.Producto;
+import com.eva3.backend.model.TipoEntrega;
 import com.eva3.backend.model.Usuario;
 import com.eva3.backend.repository.BoletaRepository;
 import com.eva3.backend.repository.ProductoRepository;
@@ -20,6 +21,13 @@ import java.util.List;
 @Service
 @RequiredArgsConstructor
 public class BoletaService {
+
+    // Reglas de envío. Las aplica el servidor: el frontend solo muestra una
+    // estimación
+    // con los mismos valores y la boleta guarda lo que se calcula aquí.
+    static final int COSTO_ENVIO = 2000;
+    static final int ENVIO_GRATIS_DESDE = 30000;
+    static final int MAX_DIRECCION = 300;
 
     private final BoletaRepository boletaRepository;
     private final ProductoRepository productoRepository;
@@ -41,7 +49,10 @@ public class BoletaService {
 
     /**
      * Crea una boleta para el usuario autenticado:
-     * valida stock, descuenta stock, guarda el precio vigente y calcula el total.
+     * valida stock, descuenta stock, guarda el precio vigente y calcula el total
+     * (productos más envío: $2.000 a domicilio, gratis desde $30.000, $0 en retiro
+     * en tienda).
+     * El envío exige dirección y queda guardado en la boleta.
      * Si algo falla, @Transactional revierte TODO (no se descuenta stock a medias).
      */
     @Transactional
@@ -51,13 +62,32 @@ public class BoletaService {
                     HttpStatus.BAD_REQUEST, "La compra debe tener al menos un producto");
         }
 
+        // Entrega: sin tipo se asume retiro en tienda. El envío a domicilio exige
+        // dirección.
+        TipoEntrega entrega = request.getTipoEntrega() != null ? request.getTipoEntrega() : TipoEntrega.RETIRO;
+        String direccion = null;
+        if (entrega == TipoEntrega.ENVIO) {
+            direccion = request.getDireccionEnvio() == null ? "" : request.getDireccionEnvio().trim();
+            if (direccion.isEmpty()) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST, "La dirección es obligatoria para el envío a domicilio");
+            }
+            if (direccion.length() > MAX_DIRECCION) {
+                throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "La dirección no puede superar los " + MAX_DIRECCION + " caracteres");
+            }
+        }
+
         Usuario usuario = usuarioService.obtenerPorEmail(emailUsuario);
 
         Boleta boleta = new Boleta();
         boleta.setUsuario(usuario);
         boleta.setFecha(LocalDateTime.now());
+        boleta.setTipoEntrega(entrega);
+        boleta.setDireccionEnvio(direccion);
 
-        int total = 0;
+        int subtotal = 0;
 
         for (ItemCompraRequest item : request.getItems()) {
             if (item.getProductoId() == null) {
@@ -93,10 +123,14 @@ public class BoletaService {
             detalle.setPrecioUnitario(producto.getPrecio());
             boleta.getDetalles().add(detalle);
 
-            total += producto.getPrecio() * item.getCantidad();
+            subtotal += producto.getPrecio() * item.getCantidad();
         }
 
-        boleta.setTotal(total);
+        // El servidor calcula el envío: no se confía en un monto enviado por el
+        // cliente.
+        int costoEnvio = entrega == TipoEntrega.ENVIO && subtotal < ENVIO_GRATIS_DESDE ? COSTO_ENVIO : 0;
+        boleta.setCostoEnvio(costoEnvio);
+        boleta.setTotal(subtotal + costoEnvio);
         return boletaRepository.save(boleta); // cascade guarda los detalles
     }
 }

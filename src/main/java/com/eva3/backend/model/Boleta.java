@@ -6,7 +6,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -33,8 +36,19 @@ public class Boleta {
     private Long id;
 
     private LocalDateTime fecha;
-    @Schema(description = "Suma de precio unitario por cantidad de todas las líneas", example = "25980")
+    @Schema(description = "Total pagado: suma de precio unitario por cantidad de las líneas más el costo de envío", example = "27980")
     private Integer total;
+
+    @Schema(description = "Costo de envío en pesos. 0 si se retira en tienda o si el subtotal alcanza el mínimo de envío gratis", example = "2000")
+    private Integer costoEnvio;
+
+    @Enumerated(EnumType.STRING)
+    @Schema(description = "RETIRO (en tienda) o ENVIO (a domicilio). Vacío en boletas anteriores a este dato", example = "ENVIO")
+    private TipoEntrega tipoEntrega;
+
+    @Column(length = 300)
+    @Schema(description = "Dirección de despacho; solo si tipoEntrega es ENVIO", example = "Av. Siempre Viva 742, Santiago")
+    private String direccionEnvio;
 
     @ManyToOne
     @JoinColumn(name = "usuario_id", nullable = false)
