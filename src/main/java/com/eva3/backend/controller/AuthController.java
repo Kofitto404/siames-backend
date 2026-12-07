@@ -37,9 +37,8 @@ public class AuthController {
     private final UsuarioService usuarioService;
     private final JwtUtil jwtUtil;
 
-    @Operation(summary = "Iniciar sesión",
-            description = "Valida email y contraseña y devuelve un token JWT junto con el rol del usuario. "
-                    + "El token se envía luego en el header `Authorization: Bearer <token>`.")
+    @Operation(summary = "Iniciar sesión", description = "Valida email y contraseña y devuelve un token JWT junto con el rol del usuario. "
+            + "El token se envía luego en el header `Authorization: Bearer <token>`.")
     @ApiResponse(responseCode = "200", description = "Sesión iniciada: token, email, nombre y rol")
     @ApiResponse(responseCode = "400", description = "Email con formato inválido o campos vacíos", content = @Content)
     @ApiResponse(responseCode = "401", description = "Credenciales inválidas", content = @Content)
@@ -56,9 +55,8 @@ public class AuthController {
         return respuesta(u);
     }
 
-    @Operation(summary = "Registrar un cliente",
-            description = "Crea una cuenta nueva. El rol asignado es siempre CLIENTE, sin importar lo enviado. "
-                    + "Devuelve un token para iniciar sesión de inmediato.")
+    @Operation(summary = "Registrar un cliente", description = "Crea una cuenta nueva. El rol asignado es siempre CLIENTE, sin importar lo enviado. "
+            + "Devuelve un token para iniciar sesión de inmediato.")
     @ApiResponse(responseCode = "201", description = "Cuenta creada")
     @ApiResponse(responseCode = "400", description = "Datos inválidos (email mal formado, contraseña de menos de 6 caracteres)", content = @Content)
     @ApiResponse(responseCode = "409", description = "El email ya está registrado", content = @Content)
@@ -66,9 +64,16 @@ public class AuthController {
     @PostMapping("/register")
     public ResponseEntity<AuthResponse> registrar(@Valid @RequestBody RegistroRequest request) {
         Usuario nuevo = new Usuario();
-        nuevo.setNombre(request.nombre());
-        nuevo.setEmail(request.email());
+        nuevo.setRun(request.run().trim().toUpperCase());
+        nuevo.setNombre(request.nombre().trim());
+        nuevo.setApellidos(request.apellidos().trim());
+        nuevo.setEmail(request.email().trim());
         nuevo.setPassword(request.password());
+        nuevo.setFechaNacimiento(request.fechaNacimiento());
+        nuevo.setTelefono(request.telefono());
+        nuevo.setRegion(request.region());
+        nuevo.setComuna(request.comuna());
+        nuevo.setDireccion(request.direccion().trim());
         Usuario guardado = usuarioService.registrar(nuevo); // siempre rol CLIENTE
         return ResponseEntity.status(HttpStatus.CREATED).body(respuesta(guardado));
     }
@@ -81,8 +86,7 @@ public class AuthController {
      * sesión).
      */
 
-    @Operation(summary = "Renovar el token JWT",
-            description = "Recibe un token aún válido en el header Authorization y devuelve uno nuevo con el rol actual del usuario.")
+    @Operation(summary = "Renovar el token JWT", description = "Recibe un token aún válido en el header Authorization y devuelve uno nuevo con el rol actual del usuario.")
     @ApiResponse(responseCode = "200", description = "Token renovado")
     @ApiResponse(responseCode = "401", description = "Token ausente, vencido, alterado o usuario eliminado", content = @Content)
     @SecurityRequirements

@@ -22,6 +22,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -33,9 +34,8 @@ public class ProductoController {
     private final ProductoService productoService;
 
     // GET /api/v1/productos?titulo=cien | ?categoriaId=2 | sin filtros
-    @Operation(summary = "Listar productos",
-            description = "Devuelve todo el catálogo. Con `titulo` filtra por coincidencia parcial; con `categoriaId` filtra por categoría. "
-                    + "Si se envían ambos, tiene prioridad `titulo`. Público.")
+    @Operation(summary = "Listar productos", description = "Devuelve todo el catálogo. Con `titulo` filtra por coincidencia parcial; con `categoriaId` filtra por categoría. "
+            + "Si se envían ambos, tiene prioridad `titulo`. Público.")
     @ApiResponse(responseCode = "200", description = "Lista de productos (vacía si no hay coincidencias)")
     @GetMapping
     public List<Producto> listar(
@@ -58,16 +58,15 @@ public class ProductoController {
         return productoService.obtener(id);
     }
 
-    @Operation(summary = "Crear un producto",
-            description = "Solo ADMIN. Título y autor son obligatorios, el precio debe ser mayor a 0, el stock no puede ser negativo "
-                    + "y se debe indicar la categoría (por su id).")
+    @Operation(summary = "Crear un producto", description = "Solo ADMIN. Código, título y autor son obligatorios, el precio debe ser mayor o igual a 0, el stock no puede ser negativo "
+            + "y se debe indicar la categoría (por su id).")
     @ApiResponse(responseCode = "201", description = "Producto creado")
     @ApiResponse(responseCode = "400", description = "Datos inválidos", content = @Content)
     @ApiResponse(responseCode = "401", description = "Sin token o token inválido", content = @Content)
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Producto crear(@RequestBody Producto producto) {
+    public Producto crear(@Valid @RequestBody Producto producto) {
         return productoService.crear(producto);
     }
 
@@ -77,12 +76,12 @@ public class ProductoController {
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @ApiResponse(responseCode = "404", description = "No existe un producto con ese id", content = @Content)
     @PutMapping("/{id}")
-    public Producto actualizar(@Parameter(description = "Id del producto", example = "1") @PathVariable Long id, @RequestBody Producto producto) {
+    public Producto actualizar(@Parameter(description = "Id del producto", example = "1") @PathVariable Long id,
+            @Valid @RequestBody Producto producto) {
         return productoService.actualizar(id, producto);
     }
 
-    @Operation(summary = "Eliminar un producto",
-            description = "Solo ADMIN. No se puede eliminar un producto que ya aparece en alguna boleta.")
+    @Operation(summary = "Eliminar un producto", description = "Solo ADMIN. No se puede eliminar un producto que ya aparece en alguna boleta.")
     @ApiResponse(responseCode = "204", description = "Producto eliminado")
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @ApiResponse(responseCode = "404", description = "No existe un producto con ese id", content = @Content)

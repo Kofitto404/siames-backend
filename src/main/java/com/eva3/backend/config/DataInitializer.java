@@ -26,12 +26,15 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoriaService categoriaService;
     private final ProductoService productoService;
 
-    // En producción define ADMIN_PASSWORD; el valor por defecto es solo para
-    // desarrollo.
+    // Credencial de administrador por defecto, solo para evaluación académica.
+    // Puede sobrescribirse con la variable de entorno ADMIN_PASSWORD.
     @Value("${app.admin-password:admin123}")
     private String adminPassword;
 
-    private record Semilla(String titulo, String autor, String categoria, int precio, int stock) {
+    // Umbral de alerta de stock crítico para los productos semilla.
+    private static final int STOCK_CRITICO_INICIAL = 5;
+
+    private record Semilla(String codigo, String titulo, String autor, String categoria, int precio, int stock) {
     }
 
     @Override
@@ -45,7 +48,8 @@ public class DataInitializer implements CommandLineRunner {
         if (usuarioService.listar().isEmpty()) {
             Usuario admin = new Usuario();
             admin.setNombre("Administrador");
-            admin.setEmail("admin@siames.cl");
+            admin.setApellidos("Siames");
+            admin.setEmail("admin@duoc.cl");
             admin.setPassword(adminPassword);
             admin.setRol(Rol.ADMIN);
             usuarioService.crear(admin);
@@ -70,29 +74,31 @@ public class DataInitializer implements CommandLineRunner {
         categoriaService.listar().forEach(c -> porNombre.put(c.getNombre(), c));
 
         List<Semilla> catalogo = List.of(
-                new Semilla("El Principito", "Antoine de Saint-Exupéry", "Infantiles", 12000, 50),
-                new Semilla("La Casa de los Espíritus", "Isabel Allende", "Novela", 18000, 12),
-                new Semilla("Fundamentos de Programación", "Luis Miguel López", "Académico", 35000, 5),
-                new Semilla("Hábitos Atómicos", "James Clear", "Autoayuda", 22000, 37),
-                new Semilla("El Hobbit", "J.R.R. Tolkien", "Fantasía", 16000, 23),
-                new Semilla("La Ciencia de la Cocina", "Harold McGee", "Gastronomía", 28000, 19),
-                new Semilla("La Vuelta Al Mundo En 80 Dias", "Julio Verne", "Infantiles", 10000, 27),
-                new Semilla("El arte de la guerra", "Sun Tzu", "Filosófico", 28000, 42),
-                new Semilla("1984", "George Orwell", "Novela", 8900, 15),
-                new Semilla("Sub-Terra", "Baldomero Lillo", "Cuentos", 12750, 33),
-                new Semilla("Abejas - Una Guía Para Curiosos", "Susan E. Clark", "Ciencia", 9000, 8),
-                new Semilla("Nepal - Panda Rojo", "Concepción Cortés", "Infantiles", 7000, 4),
-                new Semilla("Root: El Juego de Rol", "Magpie Games", "Juegos de Mesa", 39990, 14),
-                new Semilla("Catan: El Juego", "Devir", "Juegos de Mesa", 35000, 20),
-                new Semilla("Uno", "Mattel", "Juegos de Mesa", 4000, 50));
+                new Semilla("LIB-001", "El Principito", "Antoine de Saint-Exupéry", "Infantiles", 12000, 50),
+                new Semilla("LIB-002", "La Casa de los Espíritus", "Isabel Allende", "Novela", 18000, 12),
+                new Semilla("LIB-003", "Fundamentos de Programación", "Luis Miguel López", "Académico", 35000, 5),
+                new Semilla("LIB-004", "Hábitos Atómicos", "James Clear", "Autoayuda", 22000, 37),
+                new Semilla("LIB-005", "El Hobbit", "J.R.R. Tolkien", "Fantasía", 16000, 23),
+                new Semilla("LIB-006", "La Ciencia de la Cocina", "Harold McGee", "Gastronomía", 28000, 19),
+                new Semilla("LIB-007", "La Vuelta Al Mundo En 80 Dias", "Julio Verne", "Infantiles", 10000, 27),
+                new Semilla("LIB-008", "El arte de la guerra", "Sun Tzu", "Filosófico", 28000, 42),
+                new Semilla("LIB-009", "1984", "George Orwell", "Novela", 8900, 15),
+                new Semilla("LIB-010", "Sub-Terra", "Baldomero Lillo", "Cuentos", 12750, 33),
+                new Semilla("LIB-011", "Abejas - Una Guía Para Curiosos", "Susan E. Clark", "Ciencia", 9000, 8),
+                new Semilla("LIB-012", "Nepal - Panda Rojo", "Concepción Cortés", "Infantiles", 7000, 4),
+                new Semilla("JUE-001", "Root: El Juego de Rol", "Magpie Games", "Juegos de Mesa", 39990, 14),
+                new Semilla("JUE-002", "Catan: El Juego", "Devir", "Juegos de Mesa", 35000, 20),
+                new Semilla("JUE-003", "Uno", "Mattel", "Juegos de Mesa", 4000, 50));
 
         for (Semilla s : catalogo) {
             Categoria categoria = porNombre.get(s.categoria());
             if (categoria == null) {
                 continue; // la categoría no existe en la BD: se omite el producto
             }
-            productoService.crear(
-                    new Producto(null, s.titulo(), s.autor(), s.precio(), s.stock(), categoria));
+            // Orden: id, codigo, titulo, autor, descripcion, precio, stock, stockCritico, imagen, categoria
+            productoService.crear(new Producto(
+                    null, s.codigo(), s.titulo(), s.autor(), null,
+                    s.precio(), s.stock(), STOCK_CRITICO_INICIAL, null, categoria));
         }
     }
 }

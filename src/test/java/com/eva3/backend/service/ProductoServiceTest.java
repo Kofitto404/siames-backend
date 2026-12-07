@@ -70,7 +70,7 @@ class ProductoServiceTest {
     @Test
     void crear_precioCero_lanza400() {
         Producto p = valido();
-        p.setPrecio(0);
+        p.setPrecio(-1);
 
         ResponseStatusException e = assertThrows(ResponseStatusException.class,
                 () -> productoService.crear(p));

@@ -41,8 +41,14 @@ public class ProductoService {
 
     public Producto crear(Producto producto) {
         validar(producto);
+        String codigo = normalizarCodigo(producto.getCodigo());
+        if (codigo != null && productoRepository.existsByCodigo(codigo)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ya existe un producto con el código " + codigo);
+        }
         Categoria categoria = categoriaService.obtener(producto.getCategoria().getId());
         producto.setId(null);
+        producto.setCodigo(codigo);
         producto.setCategoria(categoria);
         return productoRepository.save(producto);
     }
@@ -50,10 +56,21 @@ public class ProductoService {
     public Producto actualizar(Long id, Producto datos) {
         validar(datos);
         Producto existente = obtener(id);
+
+        String codigo = normalizarCodigo(datos.getCodigo());
+        if (codigo != null && productoRepository.existsByCodigoAndIdNot(codigo, id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.CONFLICT, "Ya existe un producto con el código " + codigo);
+        }
+
+        existente.setCodigo(codigo);
         existente.setTitulo(datos.getTitulo());
         existente.setAutor(datos.getAutor());
+        existente.setDescripcion(datos.getDescripcion());
         existente.setPrecio(datos.getPrecio());
         existente.setStock(datos.getStock());
+        existente.setStockCritico(datos.getStockCritico());
+        existente.setImagen(datos.getImagen());
         existente.setCategoria(categoriaService.obtener(datos.getCategoria().getId()));
         return productoRepository.save(existente);
     }
@@ -67,19 +84,28 @@ public class ProductoService {
         productoRepository.deleteById(id);
     }
 
+    private String normalizarCodigo(String codigo) {
+        return codigo == null ? null : codigo.trim().toUpperCase();
+    }
+
     private void validar(Producto p) {
         if (p.getTitulo() == null || p.getTitulo().isBlank()
                 || p.getAutor() == null || p.getAutor().isBlank()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "El título y el autor son obligatorios");
         }
-        if (p.getPrecio() == null || p.getPrecio() <= 0) {
+        // Mínimo 0: un precio de 0 se considera producto gratuito (FREE).
+        if (p.getPrecio() == null || p.getPrecio() < 0) {
             throw new ResponseStatusException(
-                    HttpStatus.BAD_REQUEST, "El precio debe ser mayor a 0");
+                    HttpStatus.BAD_REQUEST, "El precio no puede ser negativo");
         }
         if (p.getStock() == null || p.getStock() < 0) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST, "El stock no puede ser negativo");
+        }
+        if (p.getStockCritico() != null && p.getStockCritico() < 0) {
+            throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST, "El stock crítico no puede ser negativo");
         }
         if (p.getCategoria() == null || p.getCategoria().getId() == null) {
             throw new ResponseStatusException(

@@ -50,10 +50,36 @@ public class UsuarioService {
         return guardarNuevo(usuario);
     }
 
+    /**
+     * Actualiza los datos de un usuario. Los campos opcionales nuevos solo se
+     * modifican si vienen en la petición, para no borrar datos por accidente
+     * cuando el frontend envía únicamente nombre y rol.
+     */
     public Usuario actualizar(Long id, Usuario datos) {
         Usuario existente = obtener(id);
         existente.setNombre(datos.getNombre());
         existente.setRol(datos.getRol());
+
+        if (datos.getRun() != null && !datos.getRun().isBlank()) {
+            String run = normalizarRun(datos.getRun());
+            if (!run.equals(existente.getRun()) && usuarioRepository.existsByRun(run)) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "El RUN ya está registrado");
+            }
+            existente.setRun(run);
+        }
+        if (datos.getApellidos() != null)
+            existente.setApellidos(datos.getApellidos());
+        if (datos.getFechaNacimiento() != null)
+            existente.setFechaNacimiento(datos.getFechaNacimiento());
+        if (datos.getTelefono() != null)
+            existente.setTelefono(datos.getTelefono());
+        if (datos.getRegion() != null)
+            existente.setRegion(datos.getRegion());
+        if (datos.getComuna() != null)
+            existente.setComuna(datos.getComuna());
+        if (datos.getDireccion() != null)
+            existente.setDireccion(datos.getDireccion());
+
         if (datos.getPassword() != null && !datos.getPassword().isBlank()) {
             existente.setPassword(passwordEncoder.encode(datos.getPassword()));
         }
@@ -74,8 +100,21 @@ public class UsuarioService {
             throw new ResponseStatusException(
                     HttpStatus.CONFLICT, "El email ya está registrado");
         }
+        if (usuario.getRun() != null && !usuario.getRun().isBlank()) {
+            usuario.setRun(normalizarRun(usuario.getRun()));
+            if (usuarioRepository.existsByRun(usuario.getRun())) {
+                throw new ResponseStatusException(
+                        HttpStatus.CONFLICT, "El RUN ya está registrado");
+            }
+        } else {
+            usuario.setRun(null); // evita guardar "" y chocar con la restricción unique
+        }
         usuario.setId(null);
         usuario.setPassword(passwordEncoder.encode(usuario.getPassword()));
         return usuarioRepository.save(usuario);
+    }
+
+    private String normalizarRun(String run) {
+        return run.trim().toUpperCase();
     }
 }
