@@ -56,8 +56,9 @@ public class SecurityConfig {
                         .permitAll()
 
                         // boletas
+                        // el ADMIN también compra (POST /boletas): puede ver sus propias compras
                         .requestMatchers(HttpMethod.GET, "/api/v1/boletas/mis-compras")
-                        .hasRole("CLIENTE")
+                        .hasAnyRole("CLIENTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/boletas", "/api/v1/boletas/{id}")
                         .hasAnyRole("ADMIN", "VENDEDOR")
                         .requestMatchers(HttpMethod.POST, "/api/v1/boletas")

@@ -21,6 +21,7 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.media.Content;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.Operation;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
@@ -46,29 +47,29 @@ public class CategoriaController {
         return categoriaService.obtener(id);
     }
 
-    @Operation(summary = "Crear una categoría", description = "Solo ADMIN. El nombre es obligatorio y no puede repetirse.")
+    @Operation(summary = "Crear una categoría", description = "Solo ADMIN. El nombre es obligatorio (máximo 100 caracteres) y no puede repetirse.")
     @ApiResponse(responseCode = "201", description = "Categoría creada")
-    @ApiResponse(responseCode = "400", description = "Nombre vacío", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Nombre vacío o demasiado largo", content = @Content)
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @ApiResponse(responseCode = "409", description = "Ya existe una categoría con ese nombre", content = @Content)
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public Categoria crear(@RequestBody Categoria categoria) {
+    public Categoria crear(@Valid @RequestBody Categoria categoria) {
         return categoriaService.crear(categoria);
     }
 
     @Operation(summary = "Actualizar una categoría", description = "Solo ADMIN.")
     @ApiResponse(responseCode = "200", description = "Categoría actualizada")
-    @ApiResponse(responseCode = "400", description = "Nombre vacío", content = @Content)
+    @ApiResponse(responseCode = "400", description = "Nombre vacío o demasiado largo", content = @Content)
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @ApiResponse(responseCode = "404", description = "No existe una categoría con ese id", content = @Content)
     @PutMapping("/{id}")
-    public Categoria actualizar(@Parameter(description = "Id de la categoría", example = "1") @PathVariable Long id, @RequestBody Categoria categoria) {
+    public Categoria actualizar(@Parameter(description = "Id de la categoría", example = "1") @PathVariable Long id,
+            @Valid @RequestBody Categoria categoria) {
         return categoriaService.actualizar(id, categoria);
     }
 
-    @Operation(summary = "Eliminar una categoría",
-            description = "Solo ADMIN. No se puede eliminar una categoría que tiene productos asociados.")
+    @Operation(summary = "Eliminar una categoría", description = "Solo ADMIN. No se puede eliminar una categoría que tiene productos asociados.")
     @ApiResponse(responseCode = "204", description = "Categoría eliminada")
     @ApiResponse(responseCode = "403", description = "El rol no es ADMIN", content = @Content)
     @ApiResponse(responseCode = "404", description = "No existe una categoría con ese id", content = @Content)

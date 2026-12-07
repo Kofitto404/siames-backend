@@ -8,7 +8,9 @@ import java.util.Optional;
 
 public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 
-    Optional<Usuario> findByEmail(String email);   // login con JWT
+    Optional<Usuario> findByEmail(String email); // login con JWT
 
-    boolean existsByEmail(String email);           // evitar emails duplicados al registrar
+    boolean existsByEmail(String email); // evitar emails duplicados al registrar
+
+    boolean existsByRun(String run);
 }
