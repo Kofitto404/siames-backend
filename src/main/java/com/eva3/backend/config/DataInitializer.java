@@ -26,13 +26,13 @@ public class DataInitializer implements CommandLineRunner {
     private final CategoriaService categoriaService;
     private final ProductoService productoService;
 
-    // Credencial de administrador por defecto, solo para evaluación académica.
-    // Puede sobrescribirse con la variable de entorno ADMIN_PASSWORD.
-    @Value("${app.admin-password:admin123}")
-    private String adminPassword;
-
     // Umbral de alerta de stock crítico para los productos semilla.
     private static final int STOCK_CRITICO_INICIAL = 5;
+
+    @Value("${app.admin-password:admin123}")
+    private String adminPassword;
+    private static final String PASSWORD_VENDEDOR_DEMO = "vendedor123";
+    private static final String PASSWORD_CLIENTE_DEMO = "cliente123";
 
     private record Semilla(String codigo, String titulo, String autor, String categoria, int precio, int stock) {
     }
@@ -40,6 +40,7 @@ public class DataInitializer implements CommandLineRunner {
     @Override
     public void run(String... args) {
         sembrarAdmin();
+        sembrarUsuariosDemo();
         sembrarCategorias();
         sembrarProductos();
     }
@@ -56,7 +57,26 @@ public class DataInitializer implements CommandLineRunner {
         }
     }
 
-    // Solo se siembra si la tabla está vacía: no pisa lo que ya exista en la BD.
+    private void sembrarUsuariosDemo() {
+        sembrarUsuario("vendedor@duoc.cl", "Vendedor", "Demo", PASSWORD_VENDEDOR_DEMO, Rol.VENDEDOR);
+        sembrarUsuario("cliente@duoc.cl", "Cliente", "Demo", PASSWORD_CLIENTE_DEMO, Rol.CLIENTE);
+    }
+
+    private void sembrarUsuario(String email, String nombre, String apellidos, String password, Rol rol) {
+        boolean existe = usuarioService.listar().stream()
+                .anyMatch(u -> email.equalsIgnoreCase(u.getEmail()));
+        if (existe) {
+            return;
+        }
+        Usuario usuario = new Usuario();
+        usuario.setNombre(nombre);
+        usuario.setApellidos(apellidos);
+        usuario.setEmail(email);
+        usuario.setPassword(password);
+        usuario.setRol(rol);
+        usuarioService.crear(usuario);
+    }
+
     private void sembrarCategorias() {
         if (!categoriaService.listar().isEmpty()) {
             return;
@@ -95,7 +115,8 @@ public class DataInitializer implements CommandLineRunner {
             if (categoria == null) {
                 continue; // la categoría no existe en la BD: se omite el producto
             }
-            // Orden: id, codigo, titulo, autor, descripcion, precio, stock, stockCritico, imagen, categoria
+            // Orden: id, codigo, titulo, autor, descripcion, precio, stock, stockCritico,
+            // imagen, categoria
             productoService.crear(new Producto(
                     null, s.codigo(), s.titulo(), s.autor(), null,
                     s.precio(), s.stock(), STOCK_CRITICO_INICIAL, null, categoria));
